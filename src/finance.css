@@ -154,7 +154,18 @@
   border-bottom: 1px solid var(--stroke-soft);
 }
 .fin-distribution dd {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: 0;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.fin-cost-share {
+  min-width: 5ch;
+  color: var(--q-muted);
+  text-align: right;
 }
 .fin-donut {
   width: 136px;

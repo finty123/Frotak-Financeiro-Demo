@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
   RiArrowRightUpLine,
@@ -207,10 +207,12 @@ function Chart({
   title,
   data,
   description,
+  actions,
   showBalance = false,
 }: {
   title: string;
   description?: string;
+  actions?: ReactNode;
   data: { label: string; entradas: number; saidas: number; saldo?: number }[];
   showBalance?: boolean;
 }) {
@@ -222,14 +224,15 @@ function Chart({
       title={title}
       description={description}
       actions={
-        showBalance && (
+        actions ??
+        (showBalance && (
           <Segments
             label="Série da evolução diária"
             options={["Saldo", "Entradas e saídas"]}
             value={series}
             onChange={setSeries}
           />
-        )
+        ))
       }
     >
       <div className="fin-legend">
@@ -352,16 +355,61 @@ function Chart({
     </Section>
   );
 }
+const adjustmentCategories = [
+  {
+    id: "settlement-penalty",
+    code: "7.04",
+    name: "Multas",
+    kind: "financial",
+    parent: "",
+  },
+  {
+    id: "settlement-discount-obtained",
+    code: "3.03",
+    name: "Descontos obtidos",
+    kind: "discountsObtained",
+    parent: "",
+  },
+  {
+    id: "settlement-discount-granted",
+    code: "1.03",
+    name: "Descontos concedidos",
+    kind: "deduction",
+    parent: "",
+  },
+  {
+    id: "",
+    code: "—",
+    name: "Sem classificação",
+    kind: "unclassified",
+    parent: "",
+  },
+];
 function CategoryChart({
   rows,
-  margin,
 }: {
-  rows: { name: string; amount: number }[];
-  margin: string;
+  rows: { id: string; name: string; amount: number }[];
 }) {
-  const visual = rows.filter((r) => r.amount > 0).slice(0, 6),
-    amount = sum(visual.map((r) => r.amount)),
-    colors = ["#237b3b", "#82a78a", "#9badaa", "#c7ae79", "#746c85", "#a6b9c2"];
+  const amount = sum(rows.map((row) => row.amount));
+  const visual =
+    rows.length > 6
+      ? [
+          ...rows.slice(0, 5),
+          {
+            id: "other",
+            name: "Outros custos",
+            amount: sum(rows.slice(5).map((row) => row.amount)),
+          },
+        ]
+      : rows;
+  const colors = [
+    "#237b3b",
+    "#82a78a",
+    "#9badaa",
+    "#c7ae79",
+    "#746c85",
+    "#a6b9c2",
+  ];
   const stops = visual.map((row, index) => {
     const start =
       (sum(visual.slice(0, index).map((item) => item.amount)) / (amount || 1)) *
@@ -373,12 +421,6 @@ function CategoryChart({
     <Section
       title="Onde estão os custos"
       description="Distribuição por gerencial"
-      actions={
-        <div className="fin-home-margin">
-          <span>Margem do período</span>
-          <strong>{margin}</strong>
-        </div>
-      }
     >
       <div className="fin-distribution">
         <div
@@ -390,18 +432,23 @@ function CategoryChart({
           }}
         >
           <div>
-            <small>Total exibido</small>
+            <small>Total de custos</small>
             <strong>{money(amount)}</strong>
           </div>
         </div>
         <dl>
           {visual.map((row, i) => (
-            <div key={row.name}>
+            <div key={row.id}>
               <dt>
                 <i style={{ background: colors[i] }} />
                 {row.name}
               </dt>
-              <dd>{money(row.amount)}</dd>
+              <dd>
+                <span>{money(row.amount)}</span>
+                <span className="fin-cost-share">
+                  {percent((row.amount / amount) * 100)}
+                </span>
+              </dd>
             </div>
           ))}
           {!visual.length && <p>Sem custos no período.</p>}
@@ -439,6 +486,28 @@ export function Overview() {
       accrual.filter((row) => row.amount > 0).map((r) => r.amount),
     ),
     cost = sum(accrual.filter((row) => row.amount < 0).map((r) => -r.amount));
+  const costAccounts = new Map(
+    [...state.categories, ...adjustmentCategories].map((account) => [
+      account.id,
+      account.name,
+    ]),
+  );
+  const costsByCategory = new Map<string, number>();
+  for (const row of accrual) {
+    if (row.amount >= 0) continue;
+    const category = costAccounts.has(row.allocation.category)
+      ? row.allocation.category
+      : "";
+    costsByCategory.set(
+      category,
+      (costsByCategory.get(category) ?? 0) - row.amount,
+    );
+  }
+  const costRows = Array.from(costsByCategory, ([id, amount]) => ({
+    id,
+    name: costAccounts.get(id) ?? "Sem classificação",
+    amount,
+  })).sort((a, b) => b.amount - a.amount);
   const near = cashProjection(state, 7),
     future = cashProjection(state, 30),
     balanceToday = totalCash(state, today);
@@ -514,20 +583,16 @@ export function Overview() {
           title="Evolução do resultado"
           description="Receitas e custos por competência · últimos 12 meses"
           data={monthly}
+          actions={
+            <div className="fin-home-margin">
+              <span>Margem do período</span>
+              <strong>
+                {revenue ? percent(((revenue - cost) / revenue) * 100) : "—"}
+              </strong>
+            </div>
+          }
         />
-        <CategoryChart
-          margin={revenue ? percent(((revenue - cost) / revenue) * 100) : "—"}
-          rows={state.categories
-            .map((c) => ({
-              name: c.name,
-              amount: sum(
-                accrual
-                  .filter((r) => r.allocation.category === c.id && r.amount < 0)
-                  .map((r) => -r.amount),
-              ),
-            }))
-            .sort((a, b) => b.amount - a.amount)}
-        />
+        <CategoryChart rows={costRows} />
       </div>
       <OverviewCards
         pendingRows={pending(state)}
@@ -1019,36 +1084,6 @@ export function Dre() {
       (!center || r.allocation.center === center) &&
       (!vehicle || r.allocation.vehicle === vehicle),
   );
-  const adjustmentCategories = [
-    {
-      id: "settlement-penalty",
-      code: "7.04",
-      name: "Multas",
-      kind: "financial",
-      parent: "",
-    },
-    {
-      id: "settlement-discount-obtained",
-      code: "3.03",
-      name: "Descontos obtidos",
-      kind: "discountsObtained",
-      parent: "",
-    },
-    {
-      id: "settlement-discount-granted",
-      code: "1.03",
-      name: "Descontos concedidos",
-      kind: "deduction",
-      parent: "",
-    },
-    {
-      id: "",
-      code: "—",
-      name: "Sem classificação",
-      kind: "unclassified",
-      parent: "",
-    },
-  ];
   const categories = [...state.categories, ...adjustmentCategories];
   const byId = new Map(categories.map((account) => [account.id, account]));
   const accounts = new Map<string, typeof records>();
