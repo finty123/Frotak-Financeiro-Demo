@@ -478,3 +478,104 @@
   min-height: 36px;
   align-self: end;
 }
+
+.fv-filter-trigger[aria-expanded="true"] {
+  background: var(--q-soft);
+  border-color: var(--q-line);
+}
+.fv-filter-count,
+.fv-filter-results {
+  color: var(--q-muted);
+  background: var(--q-soft);
+  border-radius: 999px;
+  padding: 2px 7px;
+  font-size: 10px;
+  white-space: nowrap;
+}
+@media (max-width: 1023px) {
+  .fv-page-header-with-filters .fv-page-actions {
+    align-self: flex-end;
+    justify-content: flex-end;
+  }
+}
+
+.fin-cash-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 2.25fr) minmax(0, 1fr);
+  gap: 16px;
+}
+.fin-cash-summary > * {
+  min-width: 0;
+}
+.fin-cash-summary .fin-chart {
+  height: 250px;
+}
+.fin-legend i.fin-legend-balance {
+  width: 15px;
+  height: 2px;
+}
+.fin-chart-empty {
+  display: grid;
+  place-items: center;
+  min-height: 120px;
+  color: var(--q-muted);
+  font-size: 12px;
+}
+.fin-cash-projection {
+  display: grid;
+  margin: 0;
+}
+.fin-cash-projection > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--q-card-line);
+}
+.fin-cash-projection > div:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.fin-cash-projection dt {
+  color: var(--q-muted);
+  font-size: 11px;
+}
+.fin-cash-projection dt small {
+  display: block;
+  margin-top: 3px;
+  font-size: 10px;
+}
+.fin-cash-projection dd {
+  margin: 0;
+  text-align: right;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 650;
+}
+.fin-cash-projection > .fin-cash-projection-primary {
+  display: grid;
+  justify-content: start;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--q-highlight);
+  color: var(--q-highlight-ink);
+  margin-bottom: 4px;
+}
+.fin-cash-projection-primary dd {
+  text-align: left;
+  font-size: clamp(20px, 2.15vw, 30px);
+  letter-spacing: -0.05em;
+}
+@media (max-width: 920px) {
+  .fin-cash-summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 600px) {
+  .fin-cash-summary .fin-chart {
+    height: 210px;
+  }
+}

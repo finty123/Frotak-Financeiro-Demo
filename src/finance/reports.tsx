@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
   RiArrowRightUpLine,
@@ -6,8 +6,8 @@ import {
   RiDownloadLine,
 } from "@remixicon/react";
 import {
+  Area,
   Bar,
-  Line,
   ComposedChart,
   CartesianGrid,
   ResponsiveContainer,
@@ -44,7 +44,6 @@ import {
   Amount,
   Button,
   Choice,
-  FilterBar,
   CSV,
   Grid,
   List,
@@ -54,6 +53,8 @@ import {
   PeriodPicker,
   Search,
   Section,
+  Select,
+  Segments,
 } from "./ui";
 import { options } from "./form-utils";
 import { TitleDetail, TitleEditor } from "./wallet";
@@ -196,94 +197,145 @@ function Chart({
   showBalance = false,
 }: {
   title: string;
-  description: string;
+  description?: string;
   data: { label: string; entradas: number; saidas: number; saldo?: number }[];
   showBalance?: boolean;
 }) {
+  const [series, setSeries] = useState("Saldo");
+  const gradient = useId();
+  const balance = showBalance && series === "Saldo";
   return (
-    <Section title={title} description={description}>
+    <Section
+      title={title}
+      description={description}
+      actions={
+        showBalance && (
+          <Segments
+            label="Série da evolução diária"
+            options={["Saldo", "Entradas e saídas"]}
+            value={series}
+            onChange={setSeries}
+          />
+        )
+      }
+    >
       <div className="fin-legend">
-        <span>
-          <i />
-          Entradas
-        </span>
-        <span>
-          <i />
-          Saídas
-        </span>
-        {showBalance && <span>Saldo acumulado</span>}
+        {balance ? (
+          <span>
+            <i className="fin-legend-balance" />
+            Saldo acumulado
+          </span>
+        ) : (
+          <>
+            <span>
+              <i />
+              Entradas
+            </span>
+            <span>
+              <i />
+              Saídas
+            </span>
+          </>
+        )}
       </div>
-      <div className="fin-chart">
-        <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart
-            data={data}
-            margin={{ left: 0, right: 4, top: 12, bottom: 0 }}
-          >
-            <CartesianGrid
-              vertical={false}
-              stroke="var(--stroke-soft)"
-              strokeDasharray="4 4"
-            />
-            <XAxis
-              dataKey="label"
-              tickLine={false}
-              axisLine={false}
-              tick={{ fill: "var(--text-muted)", fontSize: 10 }}
-            />
-            <YAxis
-              width={56}
-              tickFormatter={(value: number) =>
-                new Intl.NumberFormat("pt-BR", { notation: "compact" }).format(
-                  value / 100,
-                )
-              }
-              tickLine={false}
-              axisLine={false}
-              tick={{ fill: "var(--text-muted)", fontSize: 10 }}
-            />
-            <Tooltip
-              formatter={(value: number, key: string) => [
-                money(value),
-                key === "entradas"
-                  ? "Entradas"
-                  : key === "saidas"
-                    ? "Saídas"
-                    : "Saldo acumulado",
-              ]}
-              cursor={{ fill: "var(--surface-subtle)" }}
-              contentStyle={{
-                background: "var(--surface)",
-                border: "1px solid var(--stroke-soft)",
-                borderRadius: 14,
-                color: "var(--text-strong)",
-              }}
-            />
-            <Bar
-              dataKey="entradas"
-              isAnimationActive={false}
-              fill="var(--primary)"
-              radius={[5, 5, 0, 0]}
-              maxBarSize={25}
-            />
-            <Bar
-              dataKey="saidas"
-              isAnimationActive={false}
-              fill="var(--fin-chart-neutral)"
-              radius={[5, 5, 0, 0]}
-              maxBarSize={25}
-            />
-            {showBalance && (
-              <Line
-                dataKey="saldo"
-                dot={false}
-                isAnimationActive={false}
-                stroke="var(--text-strong)"
-                strokeWidth={2}
+      {data.length === 0 ? (
+        <p className="fin-chart-empty">Nenhum movimento no período.</p>
+      ) : (
+        <div className="fin-chart">
+          <ResponsiveContainer width="100%" height="100%">
+            <ComposedChart
+              data={data}
+              margin={{ left: 0, right: balance ? 14 : 4, top: 12, bottom: 0 }}
+            >
+              {balance && (
+                <defs>
+                  <linearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
+                    <stop
+                      offset="0%"
+                      stopColor="var(--primary)"
+                      stopOpacity={0.22}
+                    />
+                    <stop
+                      offset="100%"
+                      stopColor="var(--primary)"
+                      stopOpacity={0.03}
+                    />
+                  </linearGradient>
+                </defs>
+              )}
+              <CartesianGrid
+                vertical={false}
+                stroke="var(--stroke-soft)"
+                strokeDasharray="4 4"
               />
-            )}
-          </ComposedChart>
-        </ResponsiveContainer>
-      </div>
+              <XAxis
+                dataKey="label"
+                tickLine={false}
+                axisLine={false}
+                tick={{ fill: "var(--text-muted)", fontSize: 10 }}
+              />
+              <YAxis
+                width={balance ? 48 : 56}
+                domain={balance ? ["auto", "auto"] : undefined}
+                tickFormatter={(value: number) =>
+                  new Intl.NumberFormat("pt-BR", {
+                    notation: "compact",
+                  }).format(value / 100)
+                }
+                tickLine={false}
+                axisLine={false}
+                tick={{ fill: "var(--text-muted)", fontSize: 10 }}
+              />
+              <Tooltip
+                formatter={(value: number, key: string) => [
+                  money(value),
+                  key === "entradas"
+                    ? "Entradas"
+                    : key === "saidas"
+                      ? "Saídas"
+                      : "Saldo acumulado",
+                ]}
+                cursor={{ fill: "var(--surface-subtle)" }}
+                contentStyle={{
+                  background: "var(--surface)",
+                  border: "1px solid var(--stroke-soft)",
+                  borderRadius: 14,
+                  color: "var(--text-strong)",
+                }}
+              />
+              {balance ? (
+                <Area
+                  dataKey="saldo"
+                  baseValue="dataMin"
+                  dot={data.length === 1}
+                  activeDot={{ r: 4 }}
+                  isAnimationActive={false}
+                  fill={`url(#${gradient})`}
+                  stroke="var(--primary)"
+                  strokeWidth={2.5}
+                />
+              ) : (
+                <>
+                  <Bar
+                    dataKey="entradas"
+                    isAnimationActive={false}
+                    fill="var(--primary)"
+                    radius={[5, 5, 0, 0]}
+                    maxBarSize={25}
+                  />
+                  <Bar
+                    dataKey="saidas"
+                    isAnimationActive={false}
+                    fill="var(--fin-chart-neutral)"
+                    radius={[5, 5, 0, 0]}
+                    maxBarSize={25}
+                  />
+                </>
+              )}
+            </ComposedChart>
+          </ResponsiveContainer>
+        </div>
+      )}
     </Section>
   );
 }
@@ -599,6 +651,8 @@ function AddTitle({ open }: { open: () => void }) {
   );
 }
 
+const cashProjectionHorizons = [7, 15, 30, 60];
+
 export function CashFlow() {
   const state = useFinance(),
     [params] = useSearchParams();
@@ -612,6 +666,7 @@ export function CashFlow() {
     [origin, setOrigin] = useState("");
   const [detail, setDetail] = useState(""),
     [batch, setBatch] = useState("");
+  const [projectionDays, setProjectionDays] = useState(30);
   const realized = movements(state),
     forecast = pending(state).map(({ title, part, amount }): Movement => ({
       id: part.id,
@@ -645,7 +700,9 @@ export function CashFlow() {
     ),
     closing = totalCash(state, period.end || today, account),
     moving = sum(rows.map((r) => r.amount)),
-    projection = cashProjection(state, 30);
+    projection = cashProjection(state, projectionDays),
+    currentBalance = totalCash(state, today),
+    projectedBalance = currentBalance + projection.net;
   const groups = new Map<string, Movement[]>();
   for (const row of rows) {
     const key = row.batch
@@ -707,60 +764,65 @@ export function CashFlow() {
             }))}
           />
         }
-      />
-      <FilterBar
-        resultCount={logs.length}
-        onReset={() => {
-          setPeriod(defaultPeriod);
-          setKind("Realizado");
-          setDirection("");
-          setAccount("");
-          setCategory("");
-          setOrigin("");
+        filters={{
+          resultCount: logs.length,
+          onReset: () => {
+            setPeriod(defaultPeriod);
+            setKind("Realizado");
+            setDirection("");
+            setAccount("");
+            setCategory("");
+            setOrigin("");
+          },
+          children: (
+            <>
+              <PeriodPicker value={period} onChange={setPeriod} />
+              <Choice
+                label="Tipo de fluxo"
+                value={kind}
+                onChange={setKind}
+                options={options(["Realizado", "Previsto"])}
+                all={null}
+              />
+              <Choice
+                label="Direção"
+                value={direction}
+                onChange={setDirection}
+                options={[
+                  { id: "pagar", name: "A pagar" },
+                  { id: "receber", name: "A receber" },
+                ]}
+                all="Todas"
+              />
+              {kind === "Realizado" && (
+                <Choice
+                  label="Conta financeira"
+                  value={account}
+                  onChange={setAccount}
+                  options={state.accounts}
+                  all="Todas"
+                />
+              )}
+              <Choice
+                label="Origem"
+                value={origin}
+                onChange={setOrigin}
+                options={options([
+                  ...new Set(state.titles.map((t) => t.source)),
+                ])}
+                all="Todas"
+              />
+              <Choice
+                label="Gerencial"
+                value={category}
+                onChange={setCategory}
+                options={state.categories}
+                all="Todos"
+              />
+            </>
+          ),
         }}
-      >
-        <PeriodPicker value={period} onChange={setPeriod} />
-        <Choice
-          label="Tipo de fluxo"
-          value={kind}
-          onChange={setKind}
-          options={options(["Realizado", "Previsto"])}
-          all={null}
-        />
-        <Choice
-          label="Direção"
-          value={direction}
-          onChange={setDirection}
-          options={[
-            { id: "pagar", name: "A pagar" },
-            { id: "receber", name: "A receber" },
-          ]}
-          all="Todas"
-        />
-        {kind === "Realizado" && (
-          <Choice
-            label="Conta financeira"
-            value={account}
-            onChange={setAccount}
-            options={state.accounts}
-            all="Todas"
-          />
-        )}
-        <Choice
-          label="Origem"
-          value={origin}
-          onChange={setOrigin}
-          options={options([...new Set(state.titles.map((t) => t.source))])}
-          all="Todas"
-        />
-        <Choice
-          label="Gerencial"
-          value={category}
-          onChange={setCategory}
-          options={state.categories}
-          all="Todos"
-        />
-      </FilterBar>
+      />
       <Metrics
         items={[
           {
@@ -780,46 +842,64 @@ export function CashFlow() {
             ),
           },
           {
-            label: kind === "Realizado" ? "Saldo final" : "Projeção em 30 dias",
-            value: money(
+            label:
               kind === "Realizado"
-                ? closing
-                : totalCash(state, today) + projection.net,
-            ),
+                ? "Saldo final"
+                : `Projeção em ${projectionDays} dias`,
+            value: money(kind === "Realizado" ? closing : projectedBalance),
           },
         ]}
       />
-      <Section
-        title="Projeção de caixa"
-        description="Saldo realizado de hoje e movimentos previstos a partir de hoje."
-      >
-        <Grid>
-          <div>
-            <small>Compromissos vencidos no período</small>
-            <h3>{money(sum(overdue.map((row) => Math.abs(row.amount))))}</h3>
-          </div>
-          {[7, 30].map((days) => (
-            <div key={days}>
-              <small>Saldo projetado em {days} dias</small>
-              <h3>
-                {money(
-                  totalCash(state, today) + cashProjection(state, days).net,
-                )}
-              </h3>
+      <div className="fin-cash-summary">
+        <Chart
+          title="Evolução diária"
+          data={[...byDate.values()]}
+          showBalance
+        />
+        <Section
+          title="Projeção de caixa"
+          actions={
+            <Select
+              aria-label="Período da projeção"
+              value={projectionDays}
+              onChange={(event) =>
+                setProjectionDays(Number(event.target.value))
+              }
+            >
+              {cashProjectionHorizons.map((days) => (
+                <option key={days} value={days}>
+                  {days} dias
+                </option>
+              ))}
+            </Select>
+          }
+        >
+          <dl className="fin-cash-projection">
+            <div className="fin-cash-projection-primary">
+              <dt>Saldo projetado em {projectionDays} dias</dt>
+              <dd>{money(projectedBalance)}</dd>
             </div>
-          ))}
-        </Grid>
-      </Section>
-      <Chart
-        title="Evolução diária"
-        description={
-          kind === "Realizado"
-            ? "Entradas e saídas por data da baixa ou estorno"
-            : "Saldos em aberto por vencimento"
-        }
-        data={[...byDate.values()]}
-        showBalance
-      />
+            <div>
+              <dt>Saldo de hoje</dt>
+              <dd>{money(currentBalance)}</dd>
+            </div>
+            <div>
+              <dt>Entradas previstas</dt>
+              <dd>{money(projection.incoming)}</dd>
+            </div>
+            <div>
+              <dt>Saídas previstas</dt>
+              <dd>{money(projection.outgoing)}</dd>
+            </div>
+            <div>
+              <dt>
+                Compromissos vencidos no recorte<small>Fora da projeção</small>
+              </dt>
+              <dd>{money(sum(overdue.map((row) => Math.abs(row.amount))))}</dd>
+            </div>
+          </dl>
+        </Section>
+      </div>
       <Section
         title="Movimentos"
         description={logs.length + " registros no recorte"}
@@ -1167,39 +1247,42 @@ export function Dre() {
             </Button>
           </>
         }
-      />
-      <FilterBar
-        resultCount={rows.length}
-        onReset={() => {
-          setPeriod(defaultPeriod);
-          setBasis("Competência");
-          setCenter("");
-          setVehicle("");
+        filters={{
+          resultCount: rows.length,
+          onReset: () => {
+            setPeriod(defaultPeriod);
+            setBasis("Competência");
+            setCenter("");
+            setVehicle("");
+          },
+          children: (
+            <>
+              <PeriodPicker value={period} onChange={setPeriod} />
+              <Choice
+                label="Base de apuração"
+                options={options(["Competência", "Caixa"])}
+                value={basis}
+                onChange={setBasis}
+                all={null}
+              />
+              <Choice
+                label="Caminhão"
+                value={vehicle}
+                onChange={setVehicle}
+                options={state.vehicles}
+                all="Todos"
+              />
+              <Choice
+                label="Centro de custo"
+                value={center}
+                onChange={setCenter}
+                options={state.centers}
+                all="Todos"
+              />
+            </>
+          ),
         }}
-      >
-        <PeriodPicker value={period} onChange={setPeriod} />
-        <Choice
-          label="Base de apuração"
-          options={options(["Competência", "Caixa"])}
-          value={basis}
-          onChange={setBasis}
-          all={null}
-        />
-        <Choice
-          label="Caminhão"
-          value={vehicle}
-          onChange={setVehicle}
-          options={state.vehicles}
-          all="Todos"
-        />
-        <Choice
-          label="Centro de custo"
-          value={center}
-          onChange={setCenter}
-          options={state.centers}
-          all="Todos"
-        />
-      </FilterBar>
+      />
       <Metrics items={metrics} />
       <Section title="Demonstrativo por gerencial">
         <List
@@ -1464,88 +1547,99 @@ export function Profitability() {
             }))}
           />
         }
-      />
-      <FilterBar
-        resultCount={rows.length}
-        onReset={() => {
-          setPeriod(defaultPeriod);
-          setDimension("Caminhões");
-          setFilters(emptyProfitFilters);
-          setSearch("");
-          setSort("Maior resultado");
-          setTop(false);
-          setLoss(false);
-          setSelected("");
-        }}
-      >
-        <PeriodPicker value={period} onChange={setPeriod} />
-        <Choice
-          label="Dimensão do ranking"
-          options={options(["Caminhões", "Fretes", "Clientes"])}
-          value={dimension}
-          onChange={(value) => {
-            setDimension(value);
+        filters={{
+          resultCount: rows.length,
+          onReset: () => {
+            setPeriod(defaultPeriod);
+            setDimension("Caminhões");
+            setFilters(emptyProfitFilters);
+            setSearch("");
+            setSort("Maior resultado");
+            setTop(false);
+            setLoss(false);
             setSelected("");
-          }}
-          all={null}
-        />
-        <Search value={search} onChange={setSearch} label="Buscar no ranking" />
-        <Choice
-          label="Ordenar por"
-          value={sort}
-          onChange={setSort}
-          options={options([
-            "Maior resultado",
-            "Menor resultado",
-            "Maior receita",
-            "Maior custo",
-            "Maior margem",
-          ])}
-          all={null}
-        />
-        {(
-          [
-            ["vehicle", "Caminhão", state.vehicles],
-            [
-              "partner",
-              "Cliente pagador",
-              state.partners.filter((p) => p.role === "Cliente"),
-            ],
-            [
-              "sender",
-              "Remetente / origem",
-              options([...new Set(state.freights.map((f) => f.sender))]),
-            ],
-            [
-              "recipient",
-              "Destinatário / destino",
-              options([...new Set(state.freights.map((f) => f.recipient))]),
-            ],
-            ["product", "Produto", state.products],
-            ["mode", "Modalidade", options(["CIF", "FOB"])],
-            [
-              "implement",
-              "Implemento",
-              options([...new Set(state.vehicles.map((v) => v.implement))]),
-            ],
-          ] as const
-        ).map(([key, label, values]) => (
-          <Choice
-            key={key}
-            label={label}
-            options={values}
-            all="Todos"
-            value={filters[key]}
-            onChange={(value) => setFilters({ ...filters, [key]: value })}
-          />
-        ))}
-        <Checkbox label="Top 10" checked={top} onCheckedChange={setTop} />
-        <Checkbox
-          label="Somente prejuízos"
-          checked={loss}
-          onCheckedChange={setLoss}
-        />
-      </FilterBar>
+          },
+          children: (
+            <>
+              <PeriodPicker value={period} onChange={setPeriod} />
+              <Choice
+                label="Dimensão do ranking"
+                options={options(["Caminhões", "Fretes", "Clientes"])}
+                value={dimension}
+                onChange={(value) => {
+                  setDimension(value);
+                  setSelected("");
+                }}
+                all={null}
+              />
+              <Search
+                value={search}
+                onChange={setSearch}
+                label="Buscar no ranking"
+              />
+              <Choice
+                label="Ordenar por"
+                value={sort}
+                onChange={setSort}
+                options={options([
+                  "Maior resultado",
+                  "Menor resultado",
+                  "Maior receita",
+                  "Maior custo",
+                  "Maior margem",
+                ])}
+                all={null}
+              />
+              {(
+                [
+                  ["vehicle", "Caminhão", state.vehicles],
+                  [
+                    "partner",
+                    "Cliente pagador",
+                    state.partners.filter((p) => p.role === "Cliente"),
+                  ],
+                  [
+                    "sender",
+                    "Remetente / origem",
+                    options([...new Set(state.freights.map((f) => f.sender))]),
+                  ],
+                  [
+                    "recipient",
+                    "Destinatário / destino",
+                    options([
+                      ...new Set(state.freights.map((f) => f.recipient)),
+                    ]),
+                  ],
+                  ["product", "Produto", state.products],
+                  ["mode", "Modalidade", options(["CIF", "FOB"])],
+                  [
+                    "implement",
+                    "Implemento",
+                    options([
+                      ...new Set(state.vehicles.map((v) => v.implement)),
+                    ]),
+                  ],
+                ] as const
+              ).map(([key, label, values]) => (
+                <Choice
+                  key={key}
+                  label={label}
+                  options={values}
+                  all="Todos"
+                  value={filters[key]}
+                  onChange={(value) => setFilters({ ...filters, [key]: value })}
+                />
+              ))}
+              <Checkbox label="Top 10" checked={top} onCheckedChange={setTop} />
+              <Checkbox
+                label="Somente prejuízos"
+                checked={loss}
+                onCheckedChange={setLoss}
+              />
+            </>
+          ),
+        }}
+      />
       <Metrics
         items={[
           {

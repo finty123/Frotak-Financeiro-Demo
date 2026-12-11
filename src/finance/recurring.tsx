@@ -21,7 +21,6 @@ import {
   Button,
   Choice,
   CompetenceFilter,
-  FilterBar,
   FormDialog,
   Grid,
   List,
@@ -69,25 +68,32 @@ export function Recurring() {
         eyebrow="Rotinas financeiras"
         description="Organize custos fixos, receitas recorrentes e salários simples por competência."
         actions={<Add onClick={() => setEdit("new")}>Nova regra</Add>}
-      />
-      <FilterBar
-        resultCount={rows.length}
-        onReset={() => {
-          setCompetence(month);
-          setSearch("");
-          setStatus("");
+        filters={{
+          resultCount: rows.length,
+          onReset: () => {
+            setCompetence(month);
+            setSearch("");
+            setStatus("");
+          },
+          children: (
+            <>
+              <CompetenceFilter value={competence} onChange={setCompetence} />
+              <Search
+                label="Nome da regra"
+                value={search}
+                onChange={setSearch}
+              />
+              <Choice
+                label="Situação"
+                value={status}
+                onChange={setStatus}
+                options={options(["Ativa", "Pausada", "Encerrada"])}
+                all="Todas"
+              />
+            </>
+          ),
         }}
-      >
-        <CompetenceFilter value={competence} onChange={setCompetence} />
-        <Search label="Nome da regra" value={search} onChange={setSearch} />
-        <Choice
-          label="Situação"
-          value={status}
-          onChange={setStatus}
-          options={options(["Ativa", "Pausada", "Encerrada"])}
-          all="Todas"
-        />
-      </FilterBar>
+      />
       <Metrics
         items={[
           { label: "Regras ativas", value: String(active.length) },

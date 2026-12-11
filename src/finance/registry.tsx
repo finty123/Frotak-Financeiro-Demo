@@ -20,7 +20,6 @@ import {
   Add,
   Button,
   Choice,
-  FilterBar,
   FormDialog,
   Grid,
   List,
@@ -85,26 +84,29 @@ export function RegistryPage({ kind }: { kind: Registry }) {
         title={titles[kind]}
         description={subtitles[kind]}
         actions={<Add onClick={() => setEditing("new")}>Adicionar</Add>}
-      />
-      <FilterBar
-        resultCount={rows.length}
-        onReset={() => {
-          setSearch("");
-          setStatus("");
+        filters={{
+          resultCount: rows.length,
+          onReset: () => {
+            setSearch("");
+            setStatus("");
+          },
+          children: (
+            <>
+              <Search value={search} onChange={setSearch} />
+              <Choice
+                label="Situação"
+                value={status}
+                onChange={setStatus}
+                options={[
+                  { id: "true", name: "Ativos" },
+                  { id: "false", name: "Inativos" },
+                ]}
+                all="Todas"
+              />
+            </>
+          ),
         }}
-      >
-        <Search value={search} onChange={setSearch} />
-        <Choice
-          label="Situação"
-          value={status}
-          onChange={setStatus}
-          options={[
-            { id: "true", name: "Ativos" },
-            { id: "false", name: "Inativos" },
-          ]}
-          all="Todas"
-        />
-      </FilterBar>
+      />
       {kind === "accounts" && (
         <Metrics
           items={[

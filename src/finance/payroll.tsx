@@ -26,7 +26,6 @@ import {
   Button,
   Choice,
   CompetenceFilter,
-  FilterBar,
   FormDialog,
   Grid,
   List,
@@ -145,78 +144,82 @@ export function PayrollPage() {
                 : "Novo adiantamento"}
           </Add>
         }
-      />
-      <FilterBar
-        resultCount={
-          tab === "Folha"
-            ? entries.length
-            : tab === "Funcionários"
-              ? employees.length
-              : advances.length
-        }
-        onReset={() => {
-          setCompetence(month);
-          setSearch("");
-          setStatus("");
-          setEmployeeFilter("");
-          setJob("");
-          setCenter("");
-        }}
-      >
-        {tab === "Folha" && (
-          <CompetenceFilter value={competence} onChange={setCompetence} />
-        )}
-        <Search
-          label={
-            tab === "Adiantamentos"
-              ? "Funcionário ou descrição"
-              : "Buscar funcionário"
-          }
-          value={search}
-          onChange={setSearch}
-        />
-        {tab === "Folha" && (
-          <>
-            <Choice
-              label="Situação"
-              value={status}
-              onChange={setStatus}
-              options={options([
-                "Rascunho",
-                "Calculada",
-                "Aprovada",
-                "Lançada",
-                "Paga",
-                "Cancelada",
-              ])}
-              all="Todas"
-            />
-            <Choice
-              label="Funcionário"
-              value={employeeFilter}
-              onChange={setEmployeeFilter}
-              options={state.employees}
-              all="Todos"
-            />
-            <Choice
-              label="Função"
-              value={job}
-              onChange={setJob}
-              options={options(
-                [...new Set(state.employees.map((e) => e.job))].filter(Boolean),
+        filters={{
+          resultCount:
+            tab === "Folha"
+              ? entries.length
+              : tab === "Funcionários"
+                ? employees.length
+                : advances.length,
+          onReset: () => {
+            setCompetence(month);
+            setSearch("");
+            setStatus("");
+            setEmployeeFilter("");
+            setJob("");
+            setCenter("");
+          },
+          children: (
+            <>
+              {tab === "Folha" && (
+                <CompetenceFilter value={competence} onChange={setCompetence} />
               )}
-              all="Todas"
-            />
-            <Choice
-              label="Centro de custo"
-              value={center}
-              onChange={setCenter}
-              options={state.centers}
-              all="Todos"
-            />
-          </>
-        )}
-      </FilterBar>
+              <Search
+                label={
+                  tab === "Adiantamentos"
+                    ? "Funcionário ou descrição"
+                    : "Buscar funcionário"
+                }
+                value={search}
+                onChange={setSearch}
+              />
+              {tab === "Folha" && (
+                <>
+                  <Choice
+                    label="Situação"
+                    value={status}
+                    onChange={setStatus}
+                    options={options([
+                      "Rascunho",
+                      "Calculada",
+                      "Aprovada",
+                      "Lançada",
+                      "Paga",
+                      "Cancelada",
+                    ])}
+                    all="Todas"
+                  />
+                  <Choice
+                    label="Funcionário"
+                    value={employeeFilter}
+                    onChange={setEmployeeFilter}
+                    options={state.employees}
+                    all="Todos"
+                  />
+                  <Choice
+                    label="Função"
+                    value={job}
+                    onChange={setJob}
+                    options={options(
+                      [...new Set(state.employees.map((e) => e.job))].filter(
+                        Boolean,
+                      ),
+                    )}
+                    all="Todas"
+                  />
+                  <Choice
+                    label="Centro de custo"
+                    value={center}
+                    onChange={setCenter}
+                    options={state.centers}
+                    all="Todos"
+                  />
+                </>
+              )}
+            </>
+          ),
+        }}
+      />
       <Segments
         label="Gestão da folha"
         options={["Folha", "Funcionários", "Adiantamentos"]}

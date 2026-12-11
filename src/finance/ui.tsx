@@ -17,7 +17,6 @@ import { periods, money, type Period } from "./model";
 import { saveFile } from "./form-utils";
 
 export { Button, Field, Input, Select, Textarea };
-export { FilterBar } from "@/components/ui/FilterBar";
 export { PageHeader } from "@/components/ui/PageHeader";
 export function Section({
   title,

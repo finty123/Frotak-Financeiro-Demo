@@ -7,7 +7,6 @@ import { labelDate, money, newTitle, shift, sum } from "./model";
 import {
   Button,
   Choice,
-  FilterBar,
   CSV,
   FormDialog,
   Grid,
@@ -101,28 +100,31 @@ export function Integrations() {
         eyebrow="Origens operacionais"
         description="Consulte fretes, abastecimentos e despesas que originam títulos."
         actions={<Button onClick={() => run()}>Processar pendências</Button>}
-      />
-      <FilterBar
-        resultCount={rows.length}
-        onReset={() => {
-          setSearch("");
-          setStatus("");
+        filters={{
+          resultCount: rows.length,
+          onReset: () => {
+            setSearch("");
+            setStatus("");
+          },
+          children: (
+            <>
+              <Search value={search} onChange={setSearch} />
+              <Choice
+                label="Situação"
+                value={status}
+                onChange={setStatus}
+                options={options([
+                  "Processado",
+                  "Requer revisão",
+                  "Pendente",
+                  "Falha",
+                ])}
+                all="Todas"
+              />
+            </>
+          ),
         }}
-      >
-        <Search value={search} onChange={setSearch} />
-        <Choice
-          label="Situação"
-          value={status}
-          onChange={setStatus}
-          options={options([
-            "Processado",
-            "Requer revisão",
-            "Pendente",
-            "Falha",
-          ])}
-          all="Todas"
-        />
-      </FilterBar>
+      />
       <Metrics
         items={["Processado", "Requer revisão", "Pendente", "Falha"].map(
           (label) => ({

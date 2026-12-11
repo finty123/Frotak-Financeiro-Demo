@@ -40,7 +40,6 @@ import {
   Amount,
   Button,
   Choice,
-  FilterBar,
   FormDialog,
   Grid,
   List,
@@ -200,102 +199,106 @@ export function Wallet({ direction }: { direction: Direction }) {
             <Add onClick={() => setEditing("new")}>Novo título</Add>
           </>
         }
-      />
-      <FilterBar
-        resultCount={mode === "Agenda" ? shown.length : titles.length}
-        onReset={() => {
-          setSearch("");
-          setStatus("");
-          setSource("");
-          setPartner("");
-          setCategory("");
-          setCenter("");
-          setMinimum("");
-          setMaximum("");
-          setPeriod({ start: "", end: "" });
-          setBucket("Todos");
-          setSelected([]);
+        filters={{
+          resultCount: mode === "Agenda" ? shown.length : titles.length,
+          onReset: () => {
+            setSearch("");
+            setStatus("");
+            setSource("");
+            setPartner("");
+            setCategory("");
+            setCenter("");
+            setMinimum("");
+            setMaximum("");
+            setPeriod({ start: "", end: "" });
+            setBucket("Todos");
+            setSelected([]);
+          },
+          children: (
+            <>
+              <PeriodPicker value={period} onChange={setPeriod} />
+              <Search
+                value={search}
+                onChange={setSearch}
+                label="Título, parceiro ou documento"
+              />
+              <Choice
+                label="Situação"
+                value={status}
+                onChange={setStatus}
+                options={options(statuses)}
+                all="Todas"
+              />
+              <Choice
+                label="Origem"
+                value={source}
+                onChange={setSource}
+                options={options(sources)}
+                all="Todas"
+              />
+              <Choice
+                label="Parceiro"
+                value={partner}
+                onChange={setPartner}
+                options={state.partners}
+                all="Todos"
+              />
+              <Choice
+                label="Gerencial"
+                value={category}
+                onChange={setCategory}
+                options={state.categories}
+                all="Todos"
+              />
+              <Choice
+                label="Centro de custo"
+                value={center}
+                onChange={setCenter}
+                options={state.centers}
+                all="Todos"
+              />
+              <Field label="Saldo mínimo">
+                <Input
+                  type="number"
+                  min="0"
+                  value={minimum}
+                  onChange={(e) => setMinimum(e.target.value)}
+                />
+              </Field>
+              <Field label="Saldo máximo">
+                <Input
+                  type="number"
+                  min="0"
+                  value={maximum}
+                  onChange={(e) => setMaximum(e.target.value)}
+                />
+              </Field>
+              {mode === "Agenda" && (
+                <Choice
+                  label="Faixa de vencimento"
+                  value={bucket}
+                  onChange={setBucket}
+                  all={null}
+                  options={bands.map((name) => ({
+                    id: name,
+                    name:
+                      name +
+                      " · " +
+                      money(
+                        value(
+                          agenda.filter(
+                            (row) =>
+                              name === "Todos" || band(row.part.due) === name,
+                          ),
+                        ),
+                      ),
+                  }))}
+                />
+              )}
+            </>
+          ),
         }}
-      >
-        <PeriodPicker value={period} onChange={setPeriod} />
-        <Search
-          value={search}
-          onChange={setSearch}
-          label="Título, parceiro ou documento"
-        />
-        <Choice
-          label="Situação"
-          value={status}
-          onChange={setStatus}
-          options={options(statuses)}
-          all="Todas"
-        />
-        <Choice
-          label="Origem"
-          value={source}
-          onChange={setSource}
-          options={options(sources)}
-          all="Todas"
-        />
-        <Choice
-          label="Parceiro"
-          value={partner}
-          onChange={setPartner}
-          options={state.partners}
-          all="Todos"
-        />
-        <Choice
-          label="Gerencial"
-          value={category}
-          onChange={setCategory}
-          options={state.categories}
-          all="Todos"
-        />
-        <Choice
-          label="Centro de custo"
-          value={center}
-          onChange={setCenter}
-          options={state.centers}
-          all="Todos"
-        />
-        <Field label="Saldo mínimo">
-          <Input
-            type="number"
-            min="0"
-            value={minimum}
-            onChange={(e) => setMinimum(e.target.value)}
-          />
-        </Field>
-        <Field label="Saldo máximo">
-          <Input
-            type="number"
-            min="0"
-            value={maximum}
-            onChange={(e) => setMaximum(e.target.value)}
-          />
-        </Field>
-        {mode === "Agenda" && (
-          <Choice
-            label="Faixa de vencimento"
-            value={bucket}
-            onChange={setBucket}
-            all={null}
-            options={bands.map((name) => ({
-              id: name,
-              name:
-                name +
-                " · " +
-                money(
-                  value(
-                    agenda.filter(
-                      (row) => name === "Todos" || band(row.part.due) === name,
-                    ),
-                  ),
-                ),
-            }))}
-          />
-        )}
-      </FilterBar>
+      />
       <Metrics
         items={[
           { label: "Saldo em aberto", value: money(value(agenda)) },
