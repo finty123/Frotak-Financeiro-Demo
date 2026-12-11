@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import {
   RiArrowRightUpLine,
   RiCalendarLine,
@@ -58,6 +58,19 @@ import {
 } from "./ui";
 import { options } from "./form-utils";
 import { TitleDetail, TitleEditor } from "./wallet";
+import {
+  OverviewCards,
+  OverviewIndicators,
+  OverviewRanking,
+} from "./overview-cards";
+import {
+  emptyProfitFilters,
+  formatMargin as percent,
+  profitDimensions,
+  profitabilityData,
+  profitabilityRanking,
+  profitTotals,
+} from "./profitability";
 
 function totalCash(state: State, date: string, account = "") {
   return (
@@ -339,7 +352,13 @@ function Chart({
     </Section>
   );
 }
-function CategoryChart({ rows }: { rows: { name: string; amount: number }[] }) {
+function CategoryChart({
+  rows,
+  margin,
+}: {
+  rows: { name: string; amount: number }[];
+  margin: string;
+}) {
   const visual = rows.filter((r) => r.amount > 0).slice(0, 6),
     amount = sum(visual.map((r) => r.amount)),
     colors = ["#237b3b", "#82a78a", "#9badaa", "#c7ae79", "#746c85", "#a6b9c2"];
@@ -354,6 +373,12 @@ function CategoryChart({ rows }: { rows: { name: string; amount: number }[] }) {
     <Section
       title="Onde estão os custos"
       description="Distribuição por gerencial"
+      actions={
+        <div className="fin-home-margin">
+          <span>Margem do período</span>
+          <strong>{margin}</strong>
+        </div>
+      }
     >
       <div className="fin-distribution">
         <div
@@ -416,10 +441,7 @@ export function Overview() {
     cost = sum(accrual.filter((row) => row.amount < 0).map((r) => -r.amount));
   const near = cashProjection(state, 7),
     future = cashProjection(state, 30),
-    rows = pending(state);
-  const awaiting = state.jobs.filter((j) =>
-    ["Falha", "Requer revisão"].includes(j.status),
-  ).length;
+    balanceToday = totalCash(state, today);
   const monthly = Array.from({ length: 12 }, (_, i) => {
     const key = monthShift((period.end || today).slice(0, 7), i - 11);
     const data = financialRows(
@@ -482,37 +504,10 @@ export function Overview() {
           </>
         )}
       </QDialog>
-      <Metrics
-        items={[
-          {
-            label: "Saldo disponível",
-            value: money(totalCash(state, period.end || today)),
-            detail: "Caixa realizado até o fim do período",
-            to: "/fluxo-caixa",
-          },
-          {
-            label: "Resultado do período",
-            value: money(revenue - cost),
-            detail: "Receitas menos custos e despesas",
-            to: "/dre",
-          },
-          {
-            label: "Receitas",
-            value: money(revenue),
-            detail: "Por competência",
-            to: "/receber",
-          },
-          {
-            label: "Custos e despesas",
-            value: money(cost),
-            detail: "Por competência",
-            to: "/pagar",
-          },
-          {
-            label: "Margem do período",
-            value: revenue ? percent(((revenue - cost) / revenue) * 100) : "—",
-          },
-        ]}
+      <OverviewIndicators
+        saldo={totalCash(state, period.end || today)}
+        revenue={revenue}
+        cost={cost}
       />
       <div className="fin-dashboard-grid">
         <Chart
@@ -521,6 +516,7 @@ export function Overview() {
           data={monthly}
         />
         <CategoryChart
+          margin={revenue ? percent(((revenue - cost) / revenue) * 100) : "—"}
           rows={state.categories
             .map((c) => ({
               name: c.name,
@@ -533,109 +529,25 @@ export function Overview() {
             .sort((a, b) => b.amount - a.amount)}
         />
       </div>
-      <div className="fin-dashboard-grid">
-        <Section
-          title="Compromissos e alertas"
-          description="Saldos em aberto e vencimentos a partir de hoje"
-        >
-          {(["receber", "pagar"] as const)
-            .flatMap((dir) => [
-              {
-                label: "A " + dir,
-                amount: sum(
-                  rows
-                    .filter((row) => row.title.direction === dir)
-                    .map((row) => row.amount),
-                ),
-                to: "/" + dir,
-              },
-              {
-                label:
-                  dir === "receber"
-                    ? "Recebimentos vencidos"
-                    : "Pagamentos vencidos",
-                amount: sum(
-                  rows
-                    .filter(
-                      (row) =>
-                        row.title.direction === dir && row.part.due < today,
-                    )
-                    .map((row) => row.amount),
-                ),
-                to: "/" + dir + "?agenda=Vencidos",
-              },
-            ])
-            .map((row) => (
-              <Link className="fin-line" to={row.to} key={row.label}>
-                <span>{row.label}</span>
-                <strong>
-                  {money(row.amount)}{" "}
-                  <RiArrowRightUpLine className="inline size-4" />
-                </strong>
-              </Link>
-            ))}
-          {awaiting > 0 && (
-            <Link className="fin-line" to="/integracoes">
-              <span>Integrações para revisar</span>
-              <strong>
-                {awaiting} <RiArrowRightUpLine className="inline size-4" />
-              </strong>
-            </Link>
-          )}
-        </Section>
-        <Section title="Caixa realizado e previsão">
-          {[
-            [
-              "Saldo inicial",
-              totalCash(state, shift(period.start || today, -1)),
-            ],
-            [
-              "Entradas realizadas",
-              sum(actual.filter((x) => x.amount > 0).map((x) => x.amount)),
-            ],
-            [
-              "Saídas realizadas",
-              sum(actual.filter((x) => x.amount < 0).map((x) => -x.amount)),
-            ],
-            [
-              "Variação do caixa",
-              sum(actual.map((movement) => movement.amount)),
-            ],
-            ["Saldo projetado em 7 dias", totalCash(state, today) + near.net],
-            ["Entradas nos próximos 30 dias", future.incoming],
-            ["Saídas nos próximos 30 dias", future.outgoing],
-            [
-              "Saldo projetado em 30 dias",
-              totalCash(state, today) + future.net,
-            ],
-          ].map(([label, value]) => (
-            <div className="fin-line" key={label}>
-              <span>{label}</span>
-              <strong>{money(Number(value))}</strong>
-            </div>
-          ))}
-        </Section>
-      </div>
-      <Section title="Próximos vencimentos">
-        {rows
-          .filter((r) => r.part.due >= today)
-          .sort((a, b) => a.part.due.localeCompare(b.part.due))
-          .slice(0, 5)
-          .map((row) => (
-            <div key={row.part.id} className="fin-line">
-              <div>
-                <strong>{row.title.name}</strong>
-                <small>
-                  {labelDate(row.part.due)} · A {row.title.direction}
-                </small>
-              </div>
-              <span>
-                {money(row.amount)}{" "}
-                <Open onClick={() => setDetail(row.title.id)} />
-              </span>
-            </div>
-          ))}
-      </Section>
+      <OverviewCards
+        pendingRows={pending(state)}
+        partners={state.partners}
+        attention={
+          state.jobs.filter(
+            (job) => job.status === "Falha" || job.status === "Requer revisão",
+          ).length
+        }
+        actual={actual}
+        openingBalance={totalCash(state, shift(period.start || today, -1))}
+        projected={{
+          incoming: future.incoming,
+          outgoing: future.outgoing,
+          shortBalance: balanceToday + near.net,
+          balance: balanceToday + future.net,
+        }}
+        onOpenTitle={setDetail}
+        ranking={<OverviewRanking state={state} period={period} />}
+      />
       {creating && (
         <TitleEditor direction="pagar" onClose={() => setCreating(false)} />
       )}
@@ -1344,99 +1256,29 @@ export function Dre() {
     </>
   );
 }
-const emptyProfitFilters = {
-  vehicle: "",
-  partner: "",
-  sender: "",
-  recipient: "",
-  product: "",
-  mode: "",
-  implement: "",
-};
-function profitTotals(records: { amount: number }[]) {
-  const revenue = sum(
-    records
-      .filter((record) => record.amount > 0)
-      .map((record) => record.amount),
-  );
-  const cost = sum(
-    records
-      .filter((record) => record.amount < 0)
-      .map((record) => -record.amount),
-  );
-  const result = revenue - cost;
-  return {
-    revenue,
-    cost,
-    result,
-    margin: revenue ? (result / revenue) * 100 : 0,
-  };
-}
-const percent = (amount: number) =>
-  amount.toLocaleString("pt-BR", { maximumFractionDigits: 2 }) + "%";
-
 export function Profitability() {
+  const [params] = useSearchParams();
   const state = useFinance(),
-    [period, setPeriod] = useState<Period>(defaultPeriod),
-    [dimension, setDimension] = useState("Caminhões"),
+    [period, setPeriod] = useState<Period>(() =>
+      params.has("inicio") && params.has("fim")
+        ? { start: params.get("inicio") || "", end: params.get("fim") || "" }
+        : defaultPeriod,
+    ),
+    [dimension, setDimension] = useState<string>(
+      () =>
+        profitDimensions.find((item) => item === params.get("dimensao")) ||
+        "Caminhões",
+    ),
     [filters, setFilters] = useState(emptyProfitFilters),
     [search, setSearch] = useState(""),
     [sort, setSort] = useState("Maior resultado"),
     [top, setTop] = useState(false),
     [loss, setLoss] = useState(false),
-    [selected, setSelected] = useState(""),
+    [selected, setSelected] = useState(params.get("item") || ""),
     [freight, setFreight] = useState(""),
     [titleId, setTitleId] = useState("");
-  const titles = state.titles.filter(
-    (title) => title.stage === "posted" && within(title.competence, period),
-  );
-  const allFreights = new Map(
-    state.freights.map((freight) => [freight.id, freight]),
-  );
-  const vehicles = new Map(
-    state.vehicles.map((vehicle) => [vehicle.id, vehicle]),
-  );
-  const entries = state.freights.filter(
-    (f) =>
-      within(f.date, period) &&
-      (!filters.vehicle || filters.vehicle === f.vehicle) &&
-      (!filters.partner || filters.partner === f.partner) &&
-      (!filters.sender || filters.sender === f.sender) &&
-      (!filters.recipient || filters.recipient === f.recipient) &&
-      (!filters.product || filters.product === f.product) &&
-      (!filters.mode || filters.mode === f.mode) &&
-      (!filters.implement ||
-        filters.implement === vehicles.get(f.vehicle)?.implement),
-  );
-  const related = titles.flatMap((title) =>
-    title.allocations.map((allocation) => {
-      const trip = allFreights.get(allocation.freight);
-      return {
-        id: allocation.id,
-        title,
-        allocation,
-        trip,
-        vehicle: allocation.vehicle || trip?.vehicle || "",
-        amount: allocation.amount * (title.direction === "receber" ? 1 : -1),
-      };
-    }),
-  );
-  const records = related.filter(
-    (r) =>
-      (r.vehicle || r.trip) &&
-      (!filters.vehicle || filters.vehicle === r.vehicle) &&
-      (!filters.partner ||
-        filters.partner === r.title.partner ||
-        filters.partner === r.trip?.partner) &&
-      (!filters.sender || filters.sender === r.trip?.sender) &&
-      (!filters.recipient || filters.recipient === r.trip?.recipient) &&
-      (!filters.product ||
-        filters.product === (r.allocation.product || r.trip?.product)) &&
-      (!filters.mode || filters.mode === r.trip?.mode) &&
-      (!filters.implement ||
-        (r.trip &&
-          filters.implement === vehicles.get(r.trip.vehicle)?.implement)),
-  );
+  const profitData = profitabilityData(state, period, filters);
+  const { titles, entries, records, trips, vehicles } = profitData;
   const summary = profitTotals(records);
   const showUnallocated = ![
     filters.vehicle,
@@ -1460,43 +1302,7 @@ export function Profitability() {
           .map(total),
       )
     : 0;
-  const trips = entries.map((trip) => {
-    const items = related.filter((record) => record.trip?.id === trip.id);
-    return { ...trip, ...profitTotals(items), related: items };
-  });
-  const groups = new Map<string, typeof trips>();
-  for (const row of trips) {
-    const key =
-      dimension === "Fretes"
-        ? row.id
-        : dimension === "Caminhões"
-          ? row.vehicle
-          : row.partner;
-    groups.set(key, [...(groups.get(key) || []), row]);
-  }
-  if (dimension === "Caminhões") {
-    for (const { vehicle } of records)
-      if (vehicle && !groups.has(vehicle)) groups.set(vehicle, []);
-  }
-  const all = [...groups].map(([key, freights]) => {
-    const items =
-      dimension === "Caminhões"
-        ? records.filter((record) => record.vehicle === key)
-        : freights.flatMap((freight) => freight.related);
-    return {
-      id: key,
-      name:
-        dimension === "Fretes"
-          ? freights[0].name
-          : dimension === "Caminhões"
-            ? nameOf(state.vehicles, key)
-            : nameOf(state.partners, key),
-      ...profitTotals(items),
-      freights,
-      direct:
-        dimension === "Caminhões" ? items.filter((record) => !record.trip) : [],
-    };
-  });
+  const all = profitabilityRanking(state, profitData, dimension);
   const rows = all
     .filter(
       (r) =>
@@ -1564,7 +1370,7 @@ export function Profitability() {
               <PeriodPicker value={period} onChange={setPeriod} />
               <Choice
                 label="Dimensão do ranking"
-                options={options(["Caminhões", "Fretes", "Clientes"])}
+                options={options(profitDimensions)}
                 value={dimension}
                 onChange={(value) => {
                   setDimension(value);
