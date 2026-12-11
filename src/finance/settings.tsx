@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { Drawer } from "@/components/ui/Overlay";
 import { useFinance, update, reset } from "./store";
@@ -22,11 +23,14 @@ import {
 import { get, options } from "./form-utils";
 import { TitleDetail } from "./wallet";
 export function Integrations() {
+  const [params, setParams] = useSearchParams();
+  const detail = params.get("registro") || "";
+  const setDetail = (id: string) =>
+    setParams(id ? { registro: id } : {}, { replace: true });
   const state = useFinance(),
     [status, setStatus] = useState(""),
     [search, setSearch] = useState(""),
-    [detail, setDetail] = useState(""),
-    [process, setProcess] = useState(false),
+    [processFor, setProcessFor] = useState(""),
     [titleId, setTitleId] = useState("");
   const current = state.jobs.find((j) => j.id === detail);
   function run(f?: FormData) {
@@ -151,7 +155,12 @@ export function Integrations() {
       {current && (
         <Drawer
           open
-          onOpenChange={(v) => !v && setDetail("")}
+          onOpenChange={(v) => {
+            if (!v) {
+              setProcessFor("");
+              setDetail("");
+            }
+          }}
           title={current.name}
           description={current.source + " · " + money(current.amount)}
         >
@@ -164,18 +173,18 @@ export function Integrations() {
                 onClick={() => setTitleId(current.title!)}
               />
             ) : (
-              <Button onClick={() => setProcess(true)}>
+              <Button onClick={() => setProcessFor(current.id)}>
                 Revisar e reprocessar
               </Button>
             )}
           </div>
         </Drawer>
       )}
-      {process && current && (
+      {current && processFor === current.id && (
         <FormDialog
           title="Revisar integração"
           action="Reprocessar"
-          onClose={() => setProcess(false)}
+          onClose={() => setProcessFor("")}
           onSave={run}
         >
           <Choice

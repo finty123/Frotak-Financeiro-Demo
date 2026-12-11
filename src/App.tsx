@@ -19,7 +19,6 @@ import {
   RiFundsLine,
   RiMenuLine,
   RiMoonLine,
-  RiNotification3Line,
   RiRepeatLine,
   RiSearchLine,
   RiSettings3Line,
@@ -37,7 +36,7 @@ import { useTheme } from "./components/theme/ThemeContext";
 import { ThemedToaster } from "./components/theme/ThemedToaster";
 import { useFinance } from "./finance/store";
 import { Search } from "./finance/ui";
-import { Card, CardBody } from "./components/ui/Card";
+import { IntegrationNotifications } from "./finance/integration-notifications";
 import { Overview, CashFlow, Dre, Profitability } from "./finance/reports";
 import { Wallet, TitleDetail } from "./finance/wallet";
 import { RegistryPage } from "./finance/registry";
@@ -88,9 +87,7 @@ export function App() {
     navigate = useNavigate(),
     state = useFinance(),
     { resolved, setPreference } = useTheme();
-  const [panel, setPanel] = useState<
-      "menu" | "search" | "notifications" | null
-    >(null),
+  const [panel, setPanel] = useState<"menu" | "search" | null>(null),
     [query, setQuery] = useState(""),
     [titleId, setTitleId] = useState("");
   const group =
@@ -192,13 +189,12 @@ export function App() {
           <QIconButton label="Busca global" onClick={() => setPanel("search")}>
             <RiSearchLine />
           </QIconButton>
-          <QIconButton
-            label="Notificações"
-            onClick={() => setPanel("notifications")}
-          >
-            <RiNotification3Line />
-            {attention.length > 0 && <span className="q-notification-dot" />}
-          </QIconButton>
+          <IntegrationNotifications
+            jobs={attention}
+            showAutomatically={
+              pathname !== "/integracoes" && panel === null && !titleId
+            }
+          />
           <QIconButton
             label={
               resolved === "dark" ? "Ativar tema claro" : "Ativar tema escuro"
@@ -307,26 +303,6 @@ export function App() {
           </nav>
         )}
         <div className="fin-page page-enter" key={pathname}>
-          {attention.length > 0 && pathname !== "/integracoes" && (
-            <Card className="fin-health">
-              <CardBody className="fin-health-body">
-                <RiNotification3Line size={18} aria-hidden="true" />
-                <div role="status">
-                  <strong>Integrações requerem atenção</strong>
-                  <small>
-                    {attention.length}{" "}
-                    {attention.length === 1
-                      ? "registro precisa"
-                      : "registros precisam"}{" "}
-                    de revisão ou reprocessamento.
-                  </small>
-                </div>
-                <Link className="q-pill" to="/integracoes">
-                  Revisar integrações
-                </Link>
-              </CardBody>
-            </Card>
-          )}
           <Routes>
             <Route path="/" element={<Overview />} />
             <Route path="/fluxo-caixa" element={<CashFlow />} />
@@ -367,13 +343,7 @@ export function App() {
       <QDialog
         open={panel !== null}
         onOpenChange={(v) => !v && setPanel(null)}
-        title={
-          panel === "menu"
-            ? "Navegação"
-            : panel === "search"
-              ? "Busca global"
-              : "Notificações"
-        }
+        title={panel === "menu" ? "Navegação" : "Busca global"}
         description={
           panel === "search"
             ? "Encontre uma tela ou um título."
@@ -429,24 +399,6 @@ export function App() {
             </div>
           </>
         )}
-        {panel === "notifications" &&
-          (attention.length ? (
-            attention.map((item) => (
-              <button
-                key={item.id}
-                className="q-notification"
-                onClick={() => go("/integracoes")}
-              >
-                <span>
-                  {item.name}
-                  <small>{item.status}</small>
-                </span>
-                <RiArrowRightUpLine />
-              </button>
-            ))
-          ) : (
-            <p>Nenhuma pendência de integração.</p>
-          ))}
       </QDialog>
       {titleId && (
         <TitleDetail titleId={titleId} onClose={() => setTitleId("")} />

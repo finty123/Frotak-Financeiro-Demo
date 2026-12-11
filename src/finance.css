@@ -411,19 +411,50 @@
   justify-content: flex-end;
   gap: 0.35rem;
 }
-.fin-health-body {
+.fin-notifications {
+  display: grid;
+  gap: 12px;
+  width: min(340px, calc(100vw - 24px));
+  padding: 16px;
+  border: 1px solid var(--q-line);
+  border-radius: 20px;
+  background: var(--q-raised);
+  color: var(--q-ink);
+  box-shadow: 0 16px 50px var(--q-shadow);
+}
+.fin-notifications-header {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.65rem;
-  padding-block: 0.6rem;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
 }
-.fin-health [role="status"] {
-  flex: 1 1 12rem;
+.fin-notifications-header h2 {
+  font-size: 14px;
+  font-weight: 600;
 }
-.fin-health small {
-  display: block;
-  color: var(--text-muted);
+.fin-notifications-header p {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--q-muted);
+}
+.fin-notifications-header > .q-icon {
+  flex: none;
+  width: 34px;
+  height: 34px;
+}
+.fin-notifications-list {
+  max-height: min(200px, 35vh);
+  overflow: auto;
+}
+.fin-notifications-list .q-notification {
+  padding-block: 10px;
+  font-size: 12px;
+}
+.fin-notifications-list .q-notification svg {
+  flex: none;
+}
+.fin-notifications > .q-pill {
+  justify-self: start;
 }
 
 .fin-page > .fv-filter {
