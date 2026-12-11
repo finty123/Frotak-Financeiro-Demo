@@ -1,0 +1,169 @@
+@import "tailwindcss";
+@import "./alignui.css";
+@import "./brand-theme.css";
+
+:root {
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: var(--color-text-strong-950);
+  background: var(--color-bg-weak-50);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  --canvas: var(--color-bg-weak-50);
+  --surface: var(--color-bg-white-0);
+  --surface-subtle: var(--color-bg-weak-25);
+  --surface-raised: var(--color-bg-white-0);
+  --surface-inverse: var(--color-bg-strong-950);
+  --text-strong: var(--color-text-strong-950);
+  --text-default: var(--color-text-sub-600);
+  --text-muted: var(--color-text-soft-400);
+  --text-soft: var(--color-text-disabled-300);
+  --stroke-soft: var(--color-stroke-soft-200);
+  --stroke-strong: var(--color-stroke-sub-300);
+  --primary: var(--color-primary-base);
+  --primary-hover: var(--color-primary-darker);
+  --primary-soft: var(--color-primary-lighter);
+  --route: var(--color-feature-base);
+  --route-soft: var(--color-feature-lighter);
+  --success: var(--color-success-base);
+  --success-soft: var(--color-success-lighter);
+  --warning: var(--color-warning-base);
+  --warning-soft: var(--color-warning-lighter);
+  --critical: var(--color-error-base);
+  --critical-soft: var(--color-error-lighter);
+  --info: var(--color-information-base);
+  --info-soft: var(--color-information-lighter);
+  --shadow-xs: var(--shadow-regular-xs);
+  --shadow-sm: var(--shadow-regular-sm);
+  --shadow-lg: var(--shadow-regular-md);
+}
+
+* { box-sizing: border-box; }
+html { min-width: 320px; background: var(--canvas); }
+body { margin: 0; min-width: 320px; min-height: 100vh; background: var(--canvas); color: var(--text-strong); }
+button, input, select, textarea { font: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+a { color: inherit; text-decoration: none; }
+::selection { color: var(--color-static-white); background: var(--primary); }
+
+:focus-visible {
+  outline: 3px solid var(--color-primary-base);
+  outline-offset: 2px;
+}
+
+.scrollbar-thin { scrollbar-width: thin; scrollbar-color: var(--color-bg-sub-300) transparent; }
+.scrollbar-thin::-webkit-scrollbar { width: 8px; height: 8px; }
+.scrollbar-thin::-webkit-scrollbar-thumb { background: var(--color-bg-sub-300); border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; }
+
+.app-grid {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+.page-enter { animation: page-in .22s ease-out both; }
+@keyframes page-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+.panel {
+  border: 1px solid var(--stroke-soft);
+  background: var(--surface);
+  border-radius: 14px;
+  box-shadow: var(--shadow-xs);
+}
+
+.panel-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 18px; border-bottom: 1px solid var(--stroke-soft); }
+.panel-body { padding: 18px; }
+
+.eyebrow { color: var(--text-muted); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.tabular { font-variant-numeric: tabular-nums; }
+
+.map-surface {
+  position: relative;
+  overflow: hidden;
+  min-height: 420px;
+  background-color: var(--color-bg-soft-200);
+  background-image:
+    linear-gradient(31deg, transparent 48%, var(--map-road) 49%, var(--map-road) 51%, transparent 52%),
+    linear-gradient(118deg, transparent 46%, var(--map-road) 47%, var(--map-road) 49%, transparent 50%),
+    linear-gradient(165deg, transparent 43%, var(--map-road-secondary) 44%, var(--map-road-secondary) 45%, transparent 46%),
+    radial-gradient(circle at 18% 24%, var(--color-bg-sub-300) 0 6%, transparent 6.3%),
+    radial-gradient(circle at 80% 68%, var(--color-bg-sub-300) 0 10%, transparent 10.4%);
+  background-size: 260px 260px, 340px 340px, 220px 220px, 390px 390px, 520px 520px;
+}
+
+.route-path {
+  position: absolute;
+  inset: 16% 22% 18% 16%;
+  border: 6px solid var(--route);
+  border-top-color: transparent;
+  border-left-color: transparent;
+  border-radius: 32% 68% 54% 46% / 38% 34% 66% 62%;
+  transform: rotate(13deg);
+  filter: drop-shadow(0 2px 2px rgba(109,61,211,.16));
+}
+
+.map-grid-overlay {
+  position: absolute;
+  inset: 0;
+  opacity: .16;
+  background-image: linear-gradient(rgba(92,102,119,.2) 1px, transparent 1px), linear-gradient(90deg, rgba(92,102,119,.2) 1px, transparent 1px);
+  background-size: 56px 56px;
+  pointer-events: none;
+}
+
+.video-surface {
+  position: relative;
+  overflow: hidden;
+  color: white;
+  background:
+    radial-gradient(circle at 72% 22%, rgba(97, 123, 151, .42), transparent 22%),
+    linear-gradient(180deg, var(--color-slate-700) 0 44%, var(--color-slate-950) 45% 55%, var(--color-slate-800) 56% 100%);
+}
+
+.video-surface::before {
+  content: "";
+  position: absolute;
+  left: 50%; top: 36%; width: 2px; height: 80%;
+  background: repeating-linear-gradient(to bottom, rgba(255,255,255,.65) 0 18px, transparent 18px 34px);
+  transform: perspective(320px) rotateX(34deg);
+}
+
+.video-surface::after {
+  content: "";
+  position: absolute;
+  left: -10%; right: -10%; bottom: 21%; height: 2px;
+  background: rgba(255,255,255,.2);
+  box-shadow: 0 -48px 0 rgba(255,255,255,.08), 0 48px 0 rgba(255,255,255,.08);
+}
+
+.driver-evidence-surface {
+  background: radial-gradient(circle at 50% 32%, var(--color-slate-500) 0 12%, var(--color-slate-700) 13% 26%, var(--color-slate-950) 27% 100%);
+}
+
+.sparkline {
+  width: 100%; height: 48px;
+  background: linear-gradient(180deg, var(--color-primary-alpha-16), transparent);
+  clip-path: polygon(0 82%, 8% 66%, 16% 73%, 24% 42%, 32% 51%, 40% 30%, 48% 44%, 56% 23%, 64% 38%, 72% 16%, 80% 33%, 88% 8%, 100% 20%, 100% 100%, 0 100%);
+}
+
+.skeleton {
+  background: linear-gradient(90deg, var(--color-bg-soft-200) 25%, var(--color-bg-weak-25) 50%, var(--color-bg-soft-200) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s infinite;
+}
+@keyframes shimmer { to { background-position: -200% 0; } }
+
+@media (max-width: 1023px) {
+  .app-grid { display: block; }
+  .map-surface { min-height: 360px; }
+}
+
+@media (max-width: 767px) {
+  .panel { border-radius: 12px; }
+  .panel-body { padding: 14px; }
+  .map-surface { min-height: 320px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}

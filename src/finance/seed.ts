@@ -1,0 +1,430 @@
+import {
+  newTitle,
+  id,
+  month,
+  monthShift,
+  today,
+  shift,
+  dueIn,
+  type State,
+  type Source,
+  type Title,
+} from "./model";
+
+export function seed(): State {
+  const categories: State["categories"] = [
+    {
+      id: "r",
+      name: "Receita de transporte",
+      code: "1.01",
+      kind: "revenue",
+      parent: "",
+      active: true,
+      system: true,
+    },
+    {
+      id: "d",
+      name: "Impostos sobre frete",
+      code: "1.02",
+      kind: "deduction",
+      parent: "",
+      active: true,
+      system: false,
+    },
+    {
+      id: "f",
+      name: "Combustíveis",
+      code: "2.01",
+      kind: "cost",
+      parent: "",
+      active: true,
+      system: true,
+    },
+    {
+      id: "p",
+      name: "Pedágio e descarga",
+      code: "2.02",
+      kind: "cost",
+      parent: "",
+      active: true,
+      system: false,
+    },
+    {
+      id: "m",
+      name: "Manutenção",
+      code: "2.03",
+      kind: "cost",
+      parent: "",
+      active: true,
+      system: false,
+    },
+    {
+      id: "s",
+      name: "Salários",
+      code: "3.01",
+      kind: "expense",
+      parent: "",
+      active: true,
+      system: false,
+    },
+    {
+      id: "a",
+      name: "Estrutura administrativa",
+      code: "3.02",
+      kind: "expense",
+      parent: "",
+      active: true,
+      system: false,
+    },
+    {
+      id: "j",
+      name: "Juros, multas e descontos",
+      code: "4.01",
+      kind: "financial",
+      parent: "",
+      active: true,
+      system: false,
+    },
+  ];
+  const partners: State["partners"] = [
+    {
+      id: "c1",
+      name: "Horizonte Alimentos",
+      role: "Cliente",
+      document: "",
+      days: 15,
+      active: true,
+    },
+    {
+      id: "c2",
+      name: "Atlântico Distribuição",
+      role: "Cliente",
+      document: "",
+      days: 30,
+      active: true,
+    },
+    {
+      id: "c3",
+      name: "Vereda Indústria",
+      role: "Cliente",
+      document: "",
+      days: 10,
+      active: true,
+    },
+    {
+      id: "s1",
+      name: "Rede de Postos Estrada",
+      role: "Fornecedor",
+      document: "",
+      days: 7,
+      active: true,
+    },
+    {
+      id: "s2",
+      name: "Oficina Rota Sul",
+      role: "Fornecedor",
+      document: "",
+      days: 10,
+      active: true,
+    },
+    {
+      id: "s3",
+      name: "Base Logística",
+      role: "Fornecedor",
+      document: "",
+      days: 15,
+      active: true,
+    },
+  ];
+  const vehicles = [
+    {
+      id: "v1",
+      name: "FKT1A23",
+      active: true,
+      ownership: "Própria",
+      implement: "Baú",
+    },
+    {
+      id: "v2",
+      name: "FKT2B34",
+      active: true,
+      ownership: "Própria",
+      implement: "Sider",
+    },
+    {
+      id: "v3",
+      name: "FKT3C45",
+      active: true,
+      ownership: "Terceiros",
+      implement: "Graneleiro",
+    },
+  ];
+  const drivers = [
+    { id: "d1", name: "Marina Ribeiro", active: true },
+    { id: "d2", name: "Rafael Costa", active: true },
+    { id: "d3", name: "Alex Santos", active: true },
+  ];
+  const products = [
+    { id: "prod1", name: "Alimentos", active: true },
+    { id: "prod2", name: "Carga geral", active: true },
+  ];
+  const freights: State["freights"] = Array.from({ length: 24 }, (_, i) => ({
+    id: "FRT-" + (1041 + i),
+    name: "Frete " + (1041 + i),
+    vehicle: vehicles[i % 3].id,
+    driver: drivers[i % 3].id,
+    partner: partners[i % 3].id,
+    sender: ["Aracaju, SE", "Maceió, AL", "Itabaiana, SE"][i % 3],
+    recipient: ["Salvador, BA", "Recife, PE", "Estância, SE"][i % 3],
+    product: products[i % 2].id,
+    mode: i % 3 === 2 ? "FOB" : "CIF",
+    date: dueIn(
+      monthShift(month, i < 12 ? 0 : -1 - Math.floor((i - 12) / 4)),
+      1 + (i % 9),
+    ),
+  }));
+  const titles: Title[] = [];
+  for (const [i, freight] of freights.entries()) {
+    for (const [source, category, amount, partner] of [
+      ["Frete", "r", 820000 + i * 11700, freight.partner],
+      ["Abastecimento", "f", 220000 + i * 3400, "s1"],
+      ["Despesa de viagem", "p", 42000 + i * 600, "s3"],
+    ] as const) {
+      const direction = source === "Frete" ? "receber" : "pagar";
+      const title = newTitle(
+        {
+          id: "T-" + (3100 + titles.length),
+          number: "NF " + (4100 + titles.length),
+          name:
+            source === "Frete"
+              ? freight.name + " · transporte"
+              : source + " · " + freight.id,
+          direction,
+          partner,
+          category,
+          source: source as Source,
+          sourceId: freight.id,
+          competence: freight.date,
+          issue: freight.date,
+          entry: freight.date,
+        },
+        amount,
+        i % 3 === 0
+          ? shift(today, -4)
+          : shift(freight.date, direction === "receber" ? 16 : 6),
+      );
+      if (i >= 5 || source === "Despesa de viagem")
+        title.settlements.push({
+          id: id(),
+          part: title.parts[0].id,
+          account: i % 2 === 0 ? "bank" : "cash",
+          date: freight.date,
+          principal: amount,
+          interest: 0,
+          penalty: 0,
+          discount: 0,
+          method: "Pix",
+          note: "Baixa demonstrativa",
+          batch: i === 6 ? "Lote de viagem 1047" : undefined,
+        });
+      title.allocations = [
+        {
+          id: id(),
+          amount,
+          category,
+          center: "oper",
+          vehicle: freight.vehicle,
+          driver: freight.driver,
+          freight: freight.id,
+          product: freight.product,
+        },
+      ];
+      titles.push(title);
+    }
+  }
+  for (const [i, name] of [
+    "Aluguel da base",
+    "Seguro da frota",
+    "Revisão preventiva",
+    "Serviços de escritório",
+    "Diária de viagem",
+    "Vale operacional",
+    "Licenciamento",
+  ].entries()) {
+    titles.push(
+      newTitle(
+        {
+          name,
+          number: "DOC " + (900 + i),
+          direction: "pagar",
+          partner: "s2",
+          category: i === 2 ? "m" : "a",
+          source: i === 4 ? "Diária" : i === 5 ? "Vale" : "Manual",
+          stage: i === 6 ? "draft" : "posted",
+        },
+        53000 + i * 28150,
+        shift(today, i - 1),
+      ),
+    );
+  }
+  return {
+    titles,
+    categories,
+    partners,
+    freights,
+    vehicles,
+    drivers,
+    products,
+    accounts: [
+      {
+        id: "bank",
+        name: "Banco Operacional",
+        type: "Conta corrente",
+        bank: "Banco Exemplo",
+        agency: "001",
+        number: "00012-3",
+        opening: 3650000,
+        openingDate: monthShift(month, -4) + "-01",
+        active: true,
+      },
+      {
+        id: "cash",
+        name: "Caixa da Base",
+        type: "Caixa",
+        bank: "",
+        agency: "",
+        number: "",
+        opening: 500000,
+        openingDate: monthShift(month, -4) + "-01",
+        active: true,
+      },
+      {
+        id: "wallet",
+        name: "Carteira dos motoristas",
+        type: "Carteira do motorista",
+        bank: "",
+        agency: "",
+        number: "",
+        opening: 200000,
+        openingDate: monthShift(month, -4) + "-01",
+        active: true,
+      },
+    ],
+    centers: [
+      {
+        id: "oper",
+        name: "Operações",
+        code: "01",
+        parent: "",
+        system: true,
+        active: true,
+      },
+      {
+        id: "adm",
+        name: "Administrativo",
+        code: "02",
+        parent: "",
+        system: false,
+        active: true,
+      },
+    ],
+    rules: [
+      {
+        id: "rule1",
+        name: "Aluguel da base",
+        active: true,
+        amount: 240000,
+        direction: "pagar",
+        kind: "Custo fixo",
+        category: "a",
+        partner: "s3",
+        center: "adm",
+        vehicle: "",
+        driver: "",
+        day: 10,
+        start: month,
+        end: "",
+        frequency: "Mensal",
+        autoPost: true,
+        status: "Ativa",
+        notes: "",
+      },
+    ],
+    employees: drivers.map((driver, i) => ({
+      id: "e" + i,
+      name: driver.name,
+      active: true,
+      salary: 345000 + i * 45000,
+      job: "Motorista",
+      driver: driver.id,
+      category: "s",
+      center: "oper",
+      payDay: 5,
+      admission: "2025-06-10",
+      notes: "",
+    })),
+    payroll: drivers.map((driver, i) => ({
+      id: "pay" + i,
+      employee: "e" + i,
+      month,
+      due: dueIn(monthShift(month, 1), 5),
+      status: i === 0 ? "Aprovada" : "Rascunho",
+      items: [
+        {
+          id: id(),
+          name: "Salário base · " + driver.name,
+          type: "Salário base",
+          amount: 345000 + i * 45000,
+          deduction: false,
+        },
+        {
+          id: id(),
+          name: "Diárias",
+          type: "Diária",
+          amount: 36000,
+          deduction: false,
+        },
+      ],
+    })),
+    advances: [
+      {
+        id: "adv1",
+        employee: "e0",
+        name: "Vale salarial",
+        date: today,
+        amount: 35000,
+      },
+    ],
+    jobs: [
+      {
+        id: "job1",
+        name: "Abastecimento sem fornecedor",
+        source: "Abastecimento",
+        direction: "pagar",
+        amount: 183500,
+        date: today,
+        partner: "",
+        category: "f",
+        status: "Requer revisão",
+        attempts: 2,
+        reason: "Vincule o fornecedor para gerar o título.",
+      },
+      {
+        id: "job2",
+        name: "Frete concluído",
+        source: "Frete",
+        direction: "receber",
+        amount: 840000,
+        date: today,
+        partner: "c1",
+        category: "r",
+        status: "Processado",
+        attempts: 1,
+        reason: "",
+        title: titles[0].id,
+        sourceId: freights[0].id,
+      },
+    ],
+    settings: { payableDays: 10, receivableDays: 15 },
+  };
+}
